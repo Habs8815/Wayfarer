@@ -111,6 +111,9 @@ export default function TripLog({ trips, unit, userId, onAddTrip, onRemoveTrip }
       ? `${toAirport.city} (${toAirport.iata})`
       : `${toCity.name}, ${toCity.country}`;
 
+    const fromLoc = isFlight ? fromAirport : fromCity;
+    const toLoc   = isFlight ? toAirport   : toCity;
+
     onAddTrip({
       from: fromLabel,
       to:   toLabel,
@@ -118,6 +121,10 @@ export default function TripLog({ trips, unit, userId, onAddTrip, onRemoveTrip }
       toIata:         isFlight ? toAirport.iata      : null,
       fromCountryIso: isFlight ? fromAirport.country : fromCity.iso2,
       toCountryIso:   isFlight ? toAirport.country   : toCity.iso2,
+      fromLat: fromLoc.lat,
+      fromLon: fromLoc.lon,
+      toLat:   toLoc.lat,
+      toLon:   toLoc.lon,
       distanceKm,
       dateStart,
       dateEnd: dateEnd || null,

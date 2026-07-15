@@ -8,6 +8,7 @@ import TripLog from './components/TripLog';
 import SaveToast from './components/SaveToast';
 import { useCloudTravelData } from './hooks/useCloudTravelData';
 import iso2ToCountry from './data/iso2-to-country.json';
+import { resolveProvince } from './lib/provinceResolver';
 
 const TABS = [
   { id: 'countries', label: 'Countries' },
@@ -47,6 +48,8 @@ export default function MainApp({ user, onSignOut }) {
 
   function handleAddTrip(trip) {
     addTrip(trip);
+
+    // Mark both countries visited
     const uniqueIsos = [...new Set([trip.fromCountryIso, trip.toCountryIso].filter(Boolean))];
     uniqueIsos.forEach((iso) => {
       const entry = iso2ToCountry[iso];
@@ -54,6 +57,31 @@ export default function MainApp({ user, onSignOut }) {
       if (!visited[entry.id]) {
         toggleCountry(entry.id, entry.name);
       }
+    });
+
+    // Resolve and mark the province/state each endpoint sits in
+    const endpoints = [
+      { iso: trip.fromCountryIso, lat: trip.fromLat, lon: trip.fromLon },
+      { iso: trip.toCountryIso,   lat: trip.toLat,   lon: trip.toLon },
+    ];
+    const seen = new Set();
+    endpoints.forEach(({ iso, lat, lon }) => {
+      if (!iso || lat == null || lon == null) return;
+      const entry = iso2ToCountry[iso];
+      if (!entry) return;
+      const dedupeKey = `${entry.id}:${lat},${lon}`;
+      if (seen.has(dedupeKey)) return;
+      seen.add(dedupeKey);
+
+      resolveProvince(entry.id, lon, lat)
+        .then((prov) => {
+          if (!prov) return;
+          const provKey = `${entry.id}:${prov.provinceId}`;
+          if (!visitedProvinces[provKey]) {
+            toggleProvince(entry.id, entry.name, prov.provinceId, prov.provinceName, prov.label);
+          }
+        })
+        .catch(() => {});
     });
   }
 
